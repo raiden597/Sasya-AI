@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart'
+    show compute, debugPrint, visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import '../models/crop_result.dart';
@@ -43,11 +44,27 @@ class AiHttpException implements Exception {
   String toString() => 'AiHttpException($statusCode): $body';
 }
 
+/// A failure caused by the specific model (removed, rejected the request,
+/// provider down, empty answer) rather than by the key, credits or network —
+/// worth retrying on the other model tier.
+class _ModelFailure implements Exception {
+  final Object cause;
+
+  /// True when the same request to this model will keep failing (model
+  /// removed or request rejected), so it is skipped for the rest of the
+  /// session instead of costing a wasted call on every scan.
+  final bool permanent;
+  const _ModelFailure(this.cause, {required this.permanent});
+}
+
 class AIService {
+  AIService({http.Client? client}) : _client = client;
+
+  /// Injected in tests; null means the default `http` client.
+  final http.Client? _client;
+
   static String get _apiKey => KeyService.currentKey ?? '';
 
-  /// The user-selected model (defaults to the economy tier).
-  static String get _model => aiModel.value.slug;
   static const String _baseUrl = 'https://openrouter.ai/api/v1/chat/completions';
 
   static bool isApiKeyMissing() => !KeyService.hasKey;
@@ -55,18 +72,49 @@ class AIService {
   /// Output-token budget per scan. Indic scripts use several tokens per word,
   /// so this leaves room for a full 9-field answer in any supported language.
   /// If the account can't afford it, OpenRouter replies 402 with the exact
-  /// affordable amount and we retry once with that (see analyzeCropBytes).
+  /// affordable amount and we retry once with that (see _analyzeWith).
   static const int _maxTokens = 800;
 
-  Future<http.Response> _postToAI(String base64Image, String prompt, int maxTokens) {
-    return http.post(
+  /// Model slugs that failed permanently this session (see _ModelFailure).
+  static final Set<String> _unavailableSlugs = {};
+
+  @visibleForTesting
+  static void resetUnavailableModels() => _unavailableSlugs.clear();
+
+  /// HTTP statuses that point at the model itself rather than the key (401),
+  /// credits (402), moderation (403) or rate limits (429):
+  /// 400 = request rejected by this model (e.g. unsupported parameter),
+  /// 404 = model removed / no endpoint supports image input,
+  /// 408/5xx = that model's provider timed out or is down.
+  static const Set<int> _modelSpecificStatuses = {400, 404, 408, 500, 502, 503, 504};
+
+  /// The selected model first, then the other tier(s). Models already known
+  /// to be unavailable go last — still tried if nothing else works, in case
+  /// they've come back.
+  static List<String> _modelOrder() {
+    final selected = aiModel.value;
+    final all = [
+      selected.slug,
+      for (final m in AiModel.values)
+        if (m != selected) m.slug,
+    ];
+    return [
+      ...all.where((s) => !_unavailableSlugs.contains(s)),
+      ...all.where(_unavailableSlugs.contains),
+    ];
+  }
+
+  Future<http.Response> _postToAI(
+      String model, String base64Image, String prompt, int maxTokens) {
+    final post = _client?.post ?? http.post;
+    return post(
       Uri.parse(_baseUrl),
       headers: {
         'Authorization': 'Bearer $_apiKey',
         'Content-Type': 'application/json',
       },
       body: jsonEncode({
-        'model': _model,
+        'model': model,
         'max_tokens': maxTokens,
         // Disable hidden "thinking" tokens. Gemini 3.x flash is a reasoning
         // model; left on, it spends the whole max_tokens budget thinking and
@@ -93,7 +141,25 @@ class AIService {
     final base64Image = await compute(_compressAndEncode, bytes);
     final prompt = _buildPrompt(language);
 
-    var response = await _postToAI(base64Image, prompt, _maxTokens);
+    // Try the selected model, falling back to the other tier only for
+    // model-specific failures. Key, credit, rate-limit and network errors
+    // propagate immediately — another model wouldn't fix them.
+    Object? lastFailure;
+    for (final model in _modelOrder()) {
+      try {
+        return await _analyzeWith(model, base64Image, prompt);
+      } on _ModelFailure catch (f) {
+        debugPrint('Model $model failed (${f.cause}); trying fallback');
+        if (f.permanent) _unavailableSlugs.add(model);
+        lastFailure = f.cause;
+      }
+    }
+    throw lastFailure!;
+  }
+
+  Future<CropAnalysisResult> _analyzeWith(
+      String model, String base64Image, String prompt) async {
+    var response = await _postToAI(model, base64Image, prompt, _maxTokens);
 
     // On 402: extract exact affordable amount and retry once inline
     if (response.statusCode == 402) {
@@ -107,23 +173,35 @@ class AIService {
       final m = RegExp(r'can only afford (\d+)').firstMatch(errorMsg);
       if (m != null) {
         final affordable = (int.parse(m.group(1)!) - 2).clamp(10, _maxTokens);
-        response = await _postToAI(base64Image, prompt, affordable);
+        response = await _postToAI(model, base64Image, prompt, affordable);
       }
     }
 
-    if (response.statusCode == 429) throw AiRateLimitException();
-    if (response.statusCode != 200) {
-      throw AiHttpException(response.statusCode, response.body);
+    final status = response.statusCode;
+    if (status == 429) throw AiRateLimitException();
+    if (_modelSpecificStatuses.contains(status)) {
+      throw _ModelFailure(
+        AiHttpException(status, response.body),
+        permanent: status == 400 || status == 404,
+      );
     }
+    if (status != 200) throw AiHttpException(status, response.body);
 
     final Map<String, dynamic> body;
     try {
       body = jsonDecode(response.body) as Map<String, dynamic>;
     } catch (_) {
-      throw Exception('Invalid response from server. Please try again.');
+      throw _ModelFailure(
+        Exception('Invalid response from server. Please try again.'),
+        permanent: false,
+      );
     }
     final text = body['choices']?[0]?['message']?['content'] as String? ?? '';
-    if (text.isEmpty) throw Exception('Empty response from AI');
+    // Empty content usually means the model spent the budget on hidden
+    // reasoning — another model may well answer.
+    if (text.isEmpty) {
+      throw _ModelFailure(Exception('Empty response from AI'), permanent: false);
+    }
 
     return CropAnalysisResult.fromAIResponse(text);
   }

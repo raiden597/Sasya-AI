@@ -3,8 +3,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// AI model tiers the user can choose between for crop analysis.
 enum AiModel {
-  /// Higher accuracy — Gemini 2.5 Flash (stable, strong vision).
-  accurate('google/gemini-2.5-flash'),
+  /// Higher accuracy — Gemini 3.8 Flash. (Was Gemini 2.5 Flash until it was
+  /// removed from OpenRouter in late 2026; saved preferences store the tier
+  /// name, not the slug, so users migrate automatically.)
+  accurate('google/gemini-3.8-flash'),
 
   /// Cheaper & faster — Gemini 3.1 Flash Lite. Uses fewer credits per scan.
   /// Default.
