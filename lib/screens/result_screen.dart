@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/crop_result.dart';
 import '../services/history_service.dart';
+import '../services/model_provider.dart';
 import '../services/translations.dart';
 import '../widgets/info_card.dart';
 
@@ -16,6 +17,10 @@ class ResultScreen extends StatefulWidget {
   final bool skipSave;
   final String? demoReason;
 
+  /// Set when the selected model failed and this result came from the other
+  /// tier — shown as a notice so the user knows which model answered.
+  final AiModel? fallbackTier;
+
   const ResultScreen({
     super.key,
     required this.result,
@@ -24,6 +29,7 @@ class ResultScreen extends StatefulWidget {
     this.isDemo = false,
     this.skipSave = false,
     this.demoReason,
+    this.fallbackTier,
   });
 
   @override
@@ -183,6 +189,7 @@ class _ResultScreenState extends State<ResultScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (isDemo) _buildDemoBanner(),
+                  if (widget.fallbackTier != null) _buildFallbackNotice(),
                   _buildSummaryCard(),
                   const SizedBox(height: 14),
                   if (!result.isHealthy && result.symptoms.isNotEmpty)
@@ -230,6 +237,33 @@ class _ResultScreenState extends State<ResultScreen> {
       child: Text(
         demoReason ?? _t('demoMsg'),
         style: const TextStyle(color: Color(0xFF93C5FD), fontSize: 11, height: 1.5),
+      ),
+    );
+  }
+
+  Widget _buildFallbackNotice() {
+    final toEconomy = widget.fallbackTier == AiModel.economy;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFBBF24).withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFFBBF24).withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.swap_horiz, color: Color(0xFFFBBF24), size: 16),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _t(toEconomy ? 'fallbackToEconomy' : 'fallbackToAccurate'),
+              style: const TextStyle(
+                  color: Color(0xFFFDE68A), fontSize: 12, height: 1.5),
+            ),
+          ),
+        ],
       ),
     );
   }

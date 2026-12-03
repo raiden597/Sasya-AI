@@ -44,6 +44,14 @@ class AiHttpException implements Exception {
   String toString() => 'AiHttpException($statusCode): $body';
 }
 
+/// The outcome of a scan: the diagnosis, plus which tier produced it when
+/// that wasn't the user's selected tier (null when no fallback happened).
+class AiScan {
+  final CropAnalysisResult result;
+  final AiModel? fallbackTier;
+  const AiScan(this.result, {this.fallbackTier});
+}
+
 /// A failure caused by the specific model (removed, rejected the request,
 /// provider down, empty answer) rather than by the key, credits or network —
 /// worth retrying on the other model tier.
@@ -91,16 +99,15 @@ class AIService {
   /// The selected model first, then the other tier(s). Models already known
   /// to be unavailable go last — still tried if nothing else works, in case
   /// they've come back.
-  static List<String> _modelOrder() {
-    final selected = aiModel.value;
+  static List<AiModel> _modelOrder(AiModel selected) {
     final all = [
-      selected.slug,
+      selected,
       for (final m in AiModel.values)
-        if (m != selected) m.slug,
+        if (m != selected) m,
     ];
     return [
-      ...all.where((s) => !_unavailableSlugs.contains(s)),
-      ...all.where(_unavailableSlugs.contains),
+      ...all.where((m) => !_unavailableSlugs.contains(m.slug)),
+      ...all.where((m) => _unavailableSlugs.contains(m.slug)),
     ];
   }
 
@@ -136,7 +143,7 @@ class AIService {
     ).timeout(const Duration(seconds: 30));
   }
 
-  Future<CropAnalysisResult> analyzeCropBytes(Uint8List bytes, String language) async {
+  Future<AiScan> analyzeCropBytes(Uint8List bytes, String language) async {
     // Run in isolate — avoids blocking the UI thread on low-end devices
     final base64Image = await compute(_compressAndEncode, bytes);
     final prompt = _buildPrompt(language);
@@ -145,12 +152,14 @@ class AIService {
     // model-specific failures. Key, credit, rate-limit and network errors
     // propagate immediately — another model wouldn't fix them.
     Object? lastFailure;
-    for (final model in _modelOrder()) {
+    final selected = aiModel.value;
+    for (final model in _modelOrder(selected)) {
       try {
-        return await _analyzeWith(model, base64Image, prompt);
+        final result = await _analyzeWith(model.slug, base64Image, prompt);
+        return AiScan(result, fallbackTier: model == selected ? null : model);
       } on _ModelFailure catch (f) {
-        debugPrint('Model $model failed (${f.cause}); trying fallback');
-        if (f.permanent) _unavailableSlugs.add(model);
+        debugPrint('Model ${model.slug} failed (${f.cause}); trying fallback');
+        if (f.permanent) _unavailableSlugs.add(model.slug);
         lastFailure = f.cause;
       }
     }

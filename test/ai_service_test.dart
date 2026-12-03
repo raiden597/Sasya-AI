@@ -65,7 +65,8 @@ void main() {
   test('uses the selected model when it works', () async {
     final s = _server({_accurate: () => _ok()});
     final r = await AIService(client: s.client).analyzeCropBytes(photo, 'en');
-    expect(r.cropName, 'Tomato');
+    expect(r.result.cropName, 'Tomato');
+    expect(r.fallbackTier, isNull);
     expect(s.calls, [_accurate]);
   });
 
@@ -81,7 +82,8 @@ void main() {
     final ai = AIService(client: s.client);
 
     final r = await ai.analyzeCropBytes(photo, 'en');
-    expect(r.diseaseName, 'Early Blight');
+    expect(r.result.diseaseName, 'Early Blight');
+    expect(r.fallbackTier, AiModel.economy);
     expect(s.calls, [_accurate, _economy]);
 
     // Second scan goes straight to the working model — no wasted call.
@@ -128,7 +130,8 @@ void main() {
       _economy: () => _err(404, 'not found'),
       _accurate: () => _ok(),
     });
-    await AIService(client: s.client).analyzeCropBytes(photo, 'en');
+    final r = await AIService(client: s.client).analyzeCropBytes(photo, 'en');
+    expect(r.fallbackTier, AiModel.accurate);
     expect(s.calls, [_economy, _accurate]);
   });
 

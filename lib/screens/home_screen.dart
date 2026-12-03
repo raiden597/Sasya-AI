@@ -267,6 +267,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     try {
       CropAnalysisResult result;
+      AiModel? fallbackTier;
       bool isDemo = false;
 
       // Use demo data if API key not configured
@@ -275,7 +276,9 @@ class _HomeScreenState extends State<HomeScreen> {
         result = _aiService.getDemoResult(lang);
         isDemo = true;
       } else {
-        result = await _aiService.analyzeCropBytes(_imageBytes!, lang);
+        final scan = await _aiService.analyzeCropBytes(_imageBytes!, lang);
+        result = scan.result;
+        fallbackTier = scan.fallbackTier;
       }
 
       if (mounted) {
@@ -287,6 +290,7 @@ class _HomeScreenState extends State<HomeScreen> {
               imageBytes: _imageBytes!,
               lang: lang,
               isDemo: isDemo,
+              fallbackTier: fallbackTier,
             ),
           ),
         );
