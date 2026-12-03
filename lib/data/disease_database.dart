@@ -33,21 +33,12 @@ class LocalDisease {
 }
 
 class DiseaseDatabase {
-  static const List<(String, String)> crops = [
-    ('🌾', 'Rice'),
-    ('🌿', 'Wheat'),
-    ('🍅', 'Tomato'),
-    ('🪴', 'Cotton'),
-    ('🎋', 'Sugarcane'),
-    ('🌽', 'Maize'),
-    ('🥔', 'Potato'),
-    ('🧅', 'Onion'),
-    ('🌶️', 'Chilli'),
-    ('🥜', 'Groundnut'),
-    ('🫘', 'Soybean'),
-    ('🌻', 'Mustard'),
-    ('🍌', 'Banana'),
-    ('🥭', 'Mango'),
+  /// Crop names (English keys). Display icons come from the screen's icon map;
+  /// localized names from the translation keys.
+  static const List<String> crops = [
+    'Rice', 'Wheat', 'Tomato', 'Cotton', 'Sugarcane', 'Maize', 'Potato',
+    'Onion', 'Chilli', 'Groundnut', 'Soybean', 'Mustard', 'Banana', 'Mango',
+    'Chickpea', 'Brinjal', 'Okra', 'Turmeric', 'Garlic',
   ];
 
   static List<LocalDisease> forCrop(String crop) =>
@@ -872,6 +863,286 @@ class DiseaseDatabase {
         'Disinfect pruning tools with 1% sodium hypochlorite',
       ],
       pesticide: 'Carbendazim 50% WP — 1g/L water spray at bud break; NAA 200ppm post-pruning',
+    ),
+
+    // ── CHICKPEA ──────────────────────────────────────────────────────────
+    LocalDisease(
+      crop: 'Chickpea',
+      diseaseName: 'Fusarium Wilt',
+      severity: 'High',
+      symptoms:
+          'Sudden drooping and yellowing of the whole plant; roots show dark internal discoloration when split; patches of dead plants in the field',
+      treatment: [
+        'Uproot and destroy wilted plants — do not compost',
+        'Drench soil with Carbendazim 1g/L around nearby plants',
+        'No in-season cure — plan resistant seed and rotation for next crop',
+      ],
+      prevention: [
+        'Use wilt-resistant varieties (JG-62, Avrodhi)',
+        'Treat seed with Trichoderma viride 4g/kg before sowing',
+        'Long crop rotation — avoid chickpea in the same field for 3 years',
+      ],
+      pesticide: 'Carbendazim 50% WP — 1g/L soil drench; Trichoderma viride seed treatment 4g/kg',
+    ),
+    LocalDisease(
+      crop: 'Chickpea',
+      diseaseName: 'Ascochyta Blight',
+      severity: 'High',
+      symptoms:
+          'Brown sunken spots with dark concentric rings on leaves, stems and pods; stems girdle and break; spreads fast in cool humid weather',
+      treatment: [
+        'Spray Chlorothalonil 75% WP at 2g/L water at first sign',
+        'Apply Mancozeb 75% WP at 2.5g/L as alternative',
+        'Remove and destroy severely infected debris',
+      ],
+      prevention: [
+        'Use disease-free certified seed',
+        'Seed treatment with Thiram + Carbendazim at 2g/kg',
+        'Avoid dense sowing; ensure good air movement',
+      ],
+      pesticide: 'Chlorothalonil 75% WP — 2g/L water; or Mancozeb 75% WP — 2.5g/L, 2–3 sprays',
+    ),
+    LocalDisease(
+      crop: 'Chickpea',
+      diseaseName: 'Pod Borer (Helicoverpa)',
+      severity: 'High',
+      symptoms:
+          'Round holes bored into pods; caterpillar inside eating developing seeds; flowers and small pods drop',
+      treatment: [
+        'Spray Emamectin Benzoate 5% SG at 0.4g/L at pod formation',
+        'Apply Indoxacarb 14.5% SC at 0.5mL/L as alternative',
+        'Install pheromone traps (5/acre) and bird perches',
+      ],
+      prevention: [
+        'Spray NSKE (Neem Seed Kernel Extract) 5% at flowering',
+        'Intercrop with coriander/mustard to attract natural enemies',
+        'Deep summer ploughing to expose resting pupae',
+      ],
+      pesticide: 'Emamectin Benzoate 5% SG — 0.4g/L water; or Indoxacarb 14.5% SC — 0.5mL/L',
+    ),
+
+    // ── BRINJAL ───────────────────────────────────────────────────────────
+    LocalDisease(
+      crop: 'Brinjal',
+      diseaseName: 'Shoot & Fruit Borer',
+      severity: 'High',
+      symptoms:
+          'Wilting/drooping of young shoots ("dead hearts"); bored holes in fruits filled with excreta; fruits unfit to eat',
+      treatment: [
+        'Clip and destroy bored shoots and fruits twice a week',
+        'Spray Emamectin Benzoate 5% SG at 0.4g/L water',
+        'Install pheromone traps to mass-trap male moths',
+      ],
+      prevention: [
+        'Use resistant/tolerant varieties',
+        'Remove and destroy crop residue after harvest',
+        'Avoid carbofuran; rotate insecticide groups to prevent resistance',
+      ],
+      pesticide: 'Emamectin Benzoate 5% SG — 0.4g/L; or Spinosad 45% SC — 0.3mL/L water',
+    ),
+    LocalDisease(
+      crop: 'Brinjal',
+      diseaseName: 'Phomopsis Blight',
+      severity: 'Medium',
+      symptoms:
+          'Grey-brown spots with dark margins on leaves; soft sunken rotting spots on fruits; seedling blight in nursery',
+      treatment: [
+        'Remove and destroy infected fruits and leaves',
+        'Spray Mancozeb 75% WP at 2g/L water',
+        'Avoid overhead irrigation that wets foliage',
+      ],
+      prevention: [
+        'Use disease-free certified seed; treat with Thiram 3g/kg',
+        'Crop rotation with non-solanaceous crops',
+        'Stake plants for air circulation; avoid water splash',
+      ],
+      pesticide: 'Mancozeb 75% WP — 2g/L water; or Carbendazim 50% WP — 1g/L',
+    ),
+    LocalDisease(
+      crop: 'Brinjal',
+      diseaseName: 'Little Leaf',
+      severity: 'High',
+      symptoms:
+          'Leaves become very small, soft and pale; excessive bushy shoots; flowers turn leafy and no fruit forms',
+      treatment: [
+        'Uproot and destroy affected plants immediately — no cure',
+        'Control leafhopper vector: spray Imidacloprid 0.5mL/L',
+        'Remove weed hosts around the field',
+      ],
+      prevention: [
+        'Use healthy seedlings raised under insect-proof net',
+        'Control leafhoppers early with yellow sticky traps',
+        'Keep field and bunds free of weeds',
+      ],
+      pesticide: 'Imidacloprid 17.8% SL (Confidor) — 0.5mL/L for leafhopper vector control',
+    ),
+
+    // ── OKRA ──────────────────────────────────────────────────────────────
+    LocalDisease(
+      crop: 'Okra',
+      diseaseName: 'Yellow Vein Mosaic Virus',
+      severity: 'High',
+      symptoms:
+          'Bright yellow network of veins on leaves; leaves turn fully yellow; fruits pale yellow, small and hard',
+      treatment: [
+        'Uproot and destroy infected plants — no chemical cure for the virus',
+        'Spray Imidacloprid 0.5mL/L to control whitefly vector',
+        'Install yellow sticky traps',
+      ],
+      prevention: [
+        'Grow resistant varieties (Arka Anamika, Parbhani Kranti)',
+        'Use virus-free seed; rogue infected plants early',
+        'Remove weed hosts (bhendi-family weeds) nearby',
+      ],
+      pesticide: 'Imidacloprid 17.8% SL — 0.5mL/L; or Thiamethoxam 25% WG — 0.4g/L for whitefly',
+    ),
+    LocalDisease(
+      crop: 'Okra',
+      diseaseName: 'Powdery Mildew',
+      severity: 'Medium',
+      symptoms:
+          'White powdery patches on the upper and lower leaf surface; yellowing and premature drying of leaves',
+      treatment: [
+        'Spray Wettable Sulfur 80% WP at 3g/L water',
+        'Apply Hexaconazole 5% EC at 2mL/L as alternative',
+        'Remove heavily affected lower leaves',
+      ],
+      prevention: [
+        'Avoid dense planting; ensure sunlight and airflow',
+        'Do not over-apply nitrogen',
+        'Remove crop debris after harvest',
+      ],
+      pesticide: 'Wettable Sulfur 80% WP — 3g/L water; or Hexaconazole 5% EC — 2mL/L',
+    ),
+    LocalDisease(
+      crop: 'Okra',
+      diseaseName: 'Fruit Borer',
+      severity: 'Medium',
+      symptoms:
+          'Bored holes in tender fruits with excreta at the entry; caterpillars inside; shoots may also wilt',
+      treatment: [
+        'Pick and destroy bored fruits regularly',
+        'Spray Spinosad 45% SC at 0.3mL/L or B.t. formulation',
+        'Install pheromone traps for monitoring',
+      ],
+      prevention: [
+        'Spray NSKE 5% as an early deterrent',
+        'Avoid continuous okra cropping; rotate fields',
+        'Conserve natural enemies — avoid broad-spectrum sprays',
+      ],
+      pesticide: 'Spinosad 45% SC — 0.3mL/L; or Emamectin Benzoate 5% SG — 0.4g/L water',
+    ),
+
+    // ── TURMERIC ──────────────────────────────────────────────────────────
+    LocalDisease(
+      crop: 'Turmeric',
+      diseaseName: 'Rhizome Rot',
+      severity: 'High',
+      symptoms:
+          'Lower leaves yellow and droop; base of the shoot turns soft and watery; rhizomes rot with foul smell in waterlogged soil',
+      treatment: [
+        'Improve drainage immediately; stop excess irrigation',
+        'Drench soil with Metalaxyl + Mancozeb at 2.5g/L',
+        'Remove and destroy rotting clumps',
+      ],
+      prevention: [
+        'Use healthy disease-free rhizomes for planting',
+        'Treat seed rhizomes with Trichoderma before sowing',
+        'Raised beds and good drainage; avoid waterlogging',
+      ],
+      pesticide: 'Metalaxyl 8% + Mancozeb 64% WP — 2.5g/L soil drench; Trichoderma rhizome treatment',
+    ),
+    LocalDisease(
+      crop: 'Turmeric',
+      diseaseName: 'Leaf Spot',
+      severity: 'Medium',
+      symptoms:
+          'Brown oval spots with grey centres on leaves; spots merge and dry the leaf; reduces rhizome yield',
+      treatment: [
+        'Spray Mancozeb 75% WP at 2g/L water at 45 days',
+        'Apply Carbendazim 50% WP at 1g/L as alternative',
+        'Remove and destroy badly spotted leaves',
+      ],
+      prevention: [
+        'Crop rotation; avoid continuous turmeric',
+        'Adequate spacing for air movement',
+        'Balanced nutrition; remove crop debris',
+      ],
+      pesticide: 'Mancozeb 75% WP — 2g/L water; or Carbendazim 50% WP — 1g/L, sprays every 15 days',
+    ),
+    LocalDisease(
+      crop: 'Turmeric',
+      diseaseName: 'Shoot Borer',
+      severity: 'Medium',
+      symptoms:
+          'Holes in the pseudostem with excreta; central shoot dries up ("dead heart"); larva found inside the stem',
+      treatment: [
+        'Cut and destroy bored shoots showing dead heart',
+        'Spray Dimethoate 30% EC at 2mL/L monthly during growth',
+        'Light traps to monitor adult moths',
+      ],
+      prevention: [
+        'Early planting to escape peak borer period',
+        'Field sanitation — remove affected shoots promptly',
+        'Avoid water stress which weakens plants',
+      ],
+      pesticide: 'Dimethoate 30% EC — 2mL/L water; or Quinalphos 25% EC — 2mL/L, monthly',
+    ),
+
+    // ── GARLIC ────────────────────────────────────────────────────────────
+    LocalDisease(
+      crop: 'Garlic',
+      diseaseName: 'Purple Blotch',
+      severity: 'Medium',
+      symptoms:
+          'Small white sunken spots on leaves enlarging to purple patches with yellow margins; tips dry back; bulbs undersized',
+      treatment: [
+        'Spray Mancozeb 75% WP at 2g/L at first sign',
+        'Apply Iprodione 50% WP at 2g/L as alternative',
+        'Remove severely infected leaves',
+      ],
+      prevention: [
+        'Avoid overhead irrigation; use drip if possible',
+        'Crop rotation with non-allium crops',
+        'Balanced nutrition — avoid potassium deficiency',
+      ],
+      pesticide: 'Mancozeb 75% WP — 2g/L water; or Iprodione 50% WP — 2g/L, sprays every 10 days',
+    ),
+    LocalDisease(
+      crop: 'Garlic',
+      diseaseName: 'Thrips',
+      severity: 'Medium',
+      symptoms:
+          'Silvery-white streaks and curled, distorted leaves; tiny yellow insects in leaf folds; stunted bulbs',
+      treatment: [
+        'Spray Imidacloprid 17.8% SL at 0.5mL/L water',
+        'Apply Spinosad 45% SC at 0.3mL/L as alternative',
+        'Install blue sticky traps (4–5/acre)',
+      ],
+      prevention: [
+        'Remove weed hosts around field edges',
+        'Adequate irrigation — stressed crops suffer more',
+        'Avoid late planting which favours thrips build-up',
+      ],
+      pesticide: 'Imidacloprid 17.8% SL — 0.5mL/L; or Spinosad 45% SC — 0.3mL/L water',
+    ),
+    LocalDisease(
+      crop: 'Garlic',
+      diseaseName: 'Basal Rot',
+      severity: 'High',
+      symptoms:
+          'Yellowing and dieback of leaves; white fungal growth and pink-brown rot at the base plate; roots decay; plant pulls out easily',
+      treatment: [
+        'Remove and destroy affected plants immediately',
+        'Drench soil with Carbendazim 1g/L around nearby plants',
+        'Improve drainage; avoid waterlogging',
+      ],
+      prevention: [
+        'Crop rotation — avoid onion/garlic family for 3 years',
+        'Treat seed cloves with Carbendazim 2g/kg before planting',
+        'Use well-drained raised beds; avoid heavy soils',
+      ],
+      pesticide: 'Carbendazim 50% WP — 1g/L soil drench; 2g/kg clove treatment before planting',
     ),
   ];
 }

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import '../models/crop_result.dart';
 import 'key_service.dart';
+import 'model_provider.dart';
 
 // Top-level so compute() can send it to an isolate
 String _compressAndEncode(Uint8List bytes) {
@@ -27,7 +28,8 @@ String _compressAndEncode(Uint8List bytes) {
 class AIService {
   static String get _apiKey => KeyService.currentKey ?? '';
 
-  static const String _model = 'google/gemini-3.1-flash-lite';
+  /// The user-selected model (defaults to the more accurate tier).
+  static String get _model => aiModel.value.slug;
   static const String _baseUrl = 'https://openrouter.ai/api/v1/chat/completions';
 
   static bool isApiKeyMissing() => !KeyService.hasKey;
@@ -73,6 +75,10 @@ class AIService {
       body: jsonEncode({
         'model': _model,
         'max_tokens': maxTokens,
+        // Disable hidden "thinking" tokens. Gemini 3.x flash is a reasoning
+        // model; left on, it spends the whole max_tokens budget thinking and
+        // returns empty content. We only need a short structured answer.
+        'reasoning': {'enabled': false},
         'messages': [
           {
             'role': 'user',
@@ -99,8 +105,13 @@ class AIService {
 
     // On 402: extract exact affordable amount and retry once inline
     if (response.statusCode == 402) {
-      final errorMsg =
-          (jsonDecode(response.body)['error']?['message'] as String?) ?? '';
+      String errorMsg = '';
+      try {
+        errorMsg =
+            (jsonDecode(response.body)['error']?['message'] as String?) ?? '';
+      } catch (_) {
+        errorMsg = '';
+      }
       final m = RegExp(r'can only afford (\d+)').firstMatch(errorMsg);
       if (m != null) {
         maxTokens = (int.parse(m.group(1)!) - 2).clamp(10, 500);
@@ -114,7 +125,12 @@ class AIService {
       throw Exception('HTTP ${response.statusCode}: ${response.body}');
     }
 
-    final body = jsonDecode(response.body);
+    final Map<String, dynamic> body;
+    try {
+      body = jsonDecode(response.body) as Map<String, dynamic>;
+    } catch (_) {
+      throw Exception('Invalid response from server. Please try again.');
+    }
     final text = body['choices']?[0]?['message']?['content'] as String? ?? '';
     if (text.isEmpty) throw Exception('Empty response from AI');
 
@@ -172,7 +188,7 @@ class AIService {
 CROP: [crop name]
 DISEASE: [disease name or "Healthy"]
 HEALTHY: [yes/no]
-SEVERITY: [Low/Medium/High/None]
+SEVERITY: [always English: Low/Medium/High/None]
 CONFIDENCE: [e.g. 85%]
 SYMPTOMS: [key symptom, brief]
 TREATMENT: [action 1 | action 2]

@@ -1,7 +1,7 @@
 name: sasya_ai
 description: AI-powered crop disease detection for Indian farmers
 publish_to: 'none'
-version: 1.0.7+8
+version: 1.2.5+29
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -18,6 +18,7 @@ dependencies:
 
   # Storage & State
   shared_preferences: ^2.2.2
+  path_provider: ^2.1.2
 
   # UI
   google_fonts: ^6.1.0
@@ -35,9 +36,14 @@ dependencies:
   # Open URLs in browser
   url_launcher: ^6.2.5
 
+  # Location (for weather widget)
+  geolocator: ^11.0.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  # Lets tests stub the documents directory for HistoryService.
+  path_provider_platform_interface: ^2.1.2
   flutter_lints: ^3.0.0
   flutter_launcher_icons: ^0.13.1
 
@@ -48,7 +54,9 @@ flutter:
 
 flutter_launcher_icons:
   android: true
-  ios: false
+  ios: true
   image_path: "assets/images/app_icon.png"
   adaptive_icon_background: "#0D3320"
   adaptive_icon_foreground: "assets/images/app_icon.png"
+  # iOS icons must be fully opaque (no alpha) or App Store upload is rejected.
+  remove_alpha_ios: true

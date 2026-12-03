@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:typed_data';
 import 'crop_result.dart';
 
@@ -8,6 +7,7 @@ class HistoryEntry {
   final Uint8List imageBytes;
   final CropAnalysisResult result;
   final String lang;
+  bool pinned;
 
   HistoryEntry({
     required this.id,
@@ -15,13 +15,17 @@ class HistoryEntry {
     required this.imageBytes,
     required this.result,
     required this.lang,
+    this.pinned = false,
   });
 
+  // Image bytes are NOT serialized here — HistoryService stores them as a
+  // file named <id>.jpg. Keeping megabytes of base64 out of SharedPreferences
+  // avoids slow startup and Android's binder transaction limit.
   Map<String, dynamic> toJson() => {
         'id': id,
         'timestamp': timestamp.toIso8601String(),
-        'image': base64Encode(imageBytes),
         'lang': lang,
+        'pinned': pinned,
         'cropName': result.cropName,
         'diseaseName': result.diseaseName,
         'isHealthy': result.isHealthy,
@@ -33,12 +37,14 @@ class HistoryEntry {
         'pesticide': result.pesticide,
       };
 
-  factory HistoryEntry.fromJson(Map<String, dynamic> json) {
+  factory HistoryEntry.fromJson(Map<String, dynamic> json,
+      {required Uint8List imageBytes}) {
     return HistoryEntry(
-      id: json['id'],
-      timestamp: DateTime.parse(json['timestamp']),
-      imageBytes: base64Decode((json['image'] as String? ) ?? ''),
+      id: json['id'] as String? ?? DateTime.now().millisecondsSinceEpoch.toString(),
+      timestamp: DateTime.tryParse(json['timestamp'] as String? ?? '') ?? DateTime.now(),
+      imageBytes: imageBytes,
       lang: json['lang'] ?? 'en',
+      pinned: json['pinned'] as bool? ?? false,
       result: CropAnalysisResult(
         cropName: json['cropName'] ?? '',
         diseaseName: json['diseaseName'] ?? '',

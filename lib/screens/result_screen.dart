@@ -10,7 +10,7 @@ import '../widgets/info_card.dart';
 
 class ResultScreen extends StatefulWidget {
   final CropAnalysisResult result;
-  final Uint8List imageBytes;
+  final Uint8List? imageBytes;
   final String lang;
   final bool isDemo;
   final bool skipSave;
@@ -19,7 +19,7 @@ class ResultScreen extends StatefulWidget {
   const ResultScreen({
     super.key,
     required this.result,
-    required this.imageBytes,
+    this.imageBytes,
     required this.lang,
     this.isDemo = false,
     this.skipSave = false,
@@ -32,7 +32,7 @@ class ResultScreen extends StatefulWidget {
 
 class _ResultScreenState extends State<ResultScreen> {
   CropAnalysisResult get result => widget.result;
-  Uint8List get imageBytes => widget.imageBytes;
+  Uint8List? get imageBytes => widget.imageBytes;
   String get lang => widget.lang;
   bool get isDemo => widget.isDemo;
   bool get skipSave => widget.skipSave;
@@ -55,8 +55,9 @@ class _ResultScreenState extends State<ResultScreen> {
   @override
   void initState() {
     super.initState();
-    if (!isDemo && !skipSave) {
-      HistoryService().save(imageBytes, result, lang);
+    final bytes = imageBytes;
+    if (!isDemo && !skipSave && bytes != null) {
+      HistoryService().save(bytes, result, lang);
     }
     _tts.setCompletionHandler(() {
       if (mounted) setState(() => _speaking = false);
@@ -75,7 +76,7 @@ class _ResultScreenState extends State<ResultScreen> {
   Future<void> _toggleSpeak() async {
     if (_speaking) {
       await _tts.stop();
-      setState(() => _speaking = false);
+      if (mounted) setState(() => _speaking = false);
       return;
     }
     await _tts.setLanguage(_ttsLangCode[lang] ?? 'en-IN');
@@ -146,7 +147,7 @@ class _ResultScreenState extends State<ResultScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A1A0A),
+      backgroundColor: const Color(0xFF10211A),
       appBar: AppBar(
         backgroundColor: const Color(0xFF1B4332),
         title: Text(
@@ -160,7 +161,7 @@ class _ResultScreenState extends State<ResultScreen> {
               _speaking ? Icons.stop_circle : Icons.volume_up,
               color: _speaking ? const Color(0xFF4ADE80) : const Color(0xFFB7E4C7),
             ),
-            tooltip: _speaking ? 'Stop' : 'Read aloud',
+            tooltip: _speaking ? _t('stopReading') : _t('readAloud'),
             onPressed: _toggleSpeak,
           ),
           IconButton(
@@ -185,7 +186,8 @@ class _ResultScreenState extends State<ResultScreen> {
                   const SizedBox(height: 14),
                   if (!result.isHealthy && result.symptoms.isNotEmpty)
                     InfoCard(
-                      title: '🔍 ${_t('symptoms')}',
+                      icon: Icons.search,
+                      title: _t('symptoms'),
                       accentColor: const Color(0xFFFBBF24),
                       child: Text(
                         result.symptoms,
@@ -200,6 +202,8 @@ class _ResultScreenState extends State<ResultScreen> {
                     _buildTreatmentCard(),
                   if (result.prevention.isNotEmpty) _buildPreventionCard(),
                   if (result.isHealthy) _buildHealthyCard(),
+                  const SizedBox(height: 14),
+                  _buildDisclaimer(),
                   const SizedBox(height: 14),
                   _buildKisanHelpline(),
                   const SizedBox(height: 10),
@@ -223,7 +227,7 @@ class _ResultScreenState extends State<ResultScreen> {
         border: Border.all(color: const Color(0xFF60A5FA)),
       ),
       child: Text(
-        demoReason ?? '🎭 Demo Mode — Tap the key icon in the home screen to add your OpenRouter API key.',
+        demoReason ?? _t('demoMsg'),
         style: const TextStyle(color: Color(0xFF93C5FD), fontSize: 11, height: 1.5),
       ),
     );
@@ -233,7 +237,7 @@ class _ResultScreenState extends State<ResultScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF1D3525).withValues(alpha: 0.5),
+        color: const Color(0xFF16241C).withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFF2D6A4F)),
       ),
@@ -241,14 +245,22 @@ class _ResultScreenState extends State<ResultScreen> {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
-            child: Image.memory(
-              imageBytes,
-              width: 72,
-              height: 72,
-              fit: BoxFit.cover,
-              cacheWidth: 144,
-              cacheHeight: 144,
-            ),
+            child: imageBytes != null
+                ? Image.memory(
+                    imageBytes!,
+                    width: 72,
+                    height: 72,
+                    fit: BoxFit.cover,
+                    cacheWidth: 144,
+                    cacheHeight: 144,
+                  )
+                : Container(
+                    width: 72,
+                    height: 72,
+                    color: const Color(0xFF2D6A4F).withValues(alpha: 0.3),
+                    child: const Icon(Icons.eco,
+                        color: Color(0xFF74C69D), size: 32),
+                  ),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -264,14 +276,30 @@ class _ResultScreenState extends State<ResultScreen> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  '${result.isHealthy ? "✅" : "⚠️"} ${result.diseaseName}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: result.isHealthy
-                        ? const Color(0xFF4ADE80)
-                        : const Color(0xFFFCA5A5),
-                  ),
+                Row(
+                  children: [
+                    Icon(
+                      result.isHealthy
+                          ? Icons.check_circle
+                          : Icons.warning_amber_rounded,
+                      size: 15,
+                      color: result.isHealthy
+                          ? const Color(0xFF4ADE80)
+                          : const Color(0xFFFCA5A5),
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        result.diseaseName,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: result.isHealthy
+                              ? const Color(0xFF4ADE80)
+                              : const Color(0xFFFCA5A5),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -300,7 +328,8 @@ class _ResultScreenState extends State<ResultScreen> {
 
   Widget _buildTreatmentCard() {
     return InfoCard(
-      title: '💊 ${_t('treatment')}',
+      icon: Icons.healing,
+      title: _t('treatment'),
       accentColor: const Color(0xFFF87171),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -349,14 +378,25 @@ class _ResultScreenState extends State<ResultScreen> {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: const Color(0xFFF87171).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(10),
                 border: Border.all(
                   color: const Color(0xFFF87171).withValues(alpha: 0.2),
                 ),
               ),
-              child: Text(
-                '🧪 ${_t('recommended')}: ${result.pesticide}',
-                style: const TextStyle(color: Color(0xFFFCA5A5), fontSize: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.science_outlined,
+                      color: Color(0xFFFCA5A5), size: 14),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${_t('recommended')}: ${result.pesticide}',
+                      style:
+                          const TextStyle(color: Color(0xFFFCA5A5), fontSize: 12),
+                    ),
+                  ),
+                ],
               ),
             ),
         ],
@@ -366,7 +406,8 @@ class _ResultScreenState extends State<ResultScreen> {
 
   Widget _buildPreventionCard() {
     return InfoCard(
-      title: '🛡️ ${_t('prevention')}',
+      icon: Icons.shield_outlined,
+      title: _t('prevention'),
       accentColor: const Color(0xFF4ADE80),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -400,7 +441,8 @@ class _ResultScreenState extends State<ResultScreen> {
 
   Widget _buildHealthyCard() {
     return InfoCard(
-      title: '✅ ${_t('greatNews')}',
+      icon: Icons.check_circle_outline,
+      title: _t('greatNews'),
       accentColor: const Color(0xFF4ADE80),
       child: Text(
         _t('healthyMsg'),
@@ -413,6 +455,34 @@ class _ResultScreenState extends State<ResultScreen> {
     );
   }
 
+  Widget _buildDisclaimer() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFBBF24).withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFFBBF24).withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.info_outline, color: Color(0xFFFBBF24), size: 16),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _t('aiDisclaimer'),
+              style: const TextStyle(
+                color: Color(0xFFFDE68A),
+                fontSize: 11,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildKisanHelpline() {
     return OutlinedButton.icon(
       onPressed: () => launchUrl(
@@ -420,14 +490,14 @@ class _ResultScreenState extends State<ResultScreen> {
         mode: LaunchMode.externalApplication,
       ),
       icon: const Icon(Icons.phone, color: Color(0xFF4ADE80), size: 18),
-      label: const Text(
-        'Kisan Helpline — 1800-180-1551 (Free)',
-        style: TextStyle(color: Color(0xFF4ADE80), fontSize: 13),
+      label: Text(
+        _t('kisanHelpline'),
+        style: const TextStyle(color: Color(0xFF4ADE80), fontSize: 13),
       ),
       style: OutlinedButton.styleFrom(
         side: const BorderSide(color: Color(0xFF2D6A4F)),
         padding: const EdgeInsets.symmetric(vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
   }
@@ -438,7 +508,7 @@ class _ResultScreenState extends State<ResultScreen> {
       style: OutlinedButton.styleFrom(
         side: const BorderSide(color: Color(0xFF2D6A4F), width: 2),
         padding: const EdgeInsets.symmetric(vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       child: Text(
         '← ${_t('tryAnother')}',

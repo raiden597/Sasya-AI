@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/history_entry.dart';
 import '../services/history_service.dart';
+import '../services/language_provider.dart';
 import '../services/translations.dart';
 import 'result_screen.dart';
 
@@ -35,6 +36,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (mounted) setState(() => _entries.removeWhere((e) => e.id == id));
   }
 
+  Future<void> _togglePin(String id) async {
+    await _service.togglePin(id);
+    await _load(); // reload to re-sort pinned-first
+  }
+
+  Widget _imagePlaceholder() => Container(
+        width: 64,
+        height: 64,
+        color: const Color(0xFF2D6A4F).withValues(alpha: 0.3),
+        child: const Icon(Icons.eco, color: Color(0xFF74C69D), size: 28),
+      );
+
   String _formatDate(DateTime dt) {
     final now = DateTime.now();
     final diff = now.difference(dt);
@@ -46,7 +59,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A1A0A),
+      backgroundColor: const Color(0xFF10211A),
       appBar: AppBar(
         backgroundColor: const Color(0xFF1B4332),
         title: Text(_t('historyTitle'), style: const TextStyle(color: Color(0xFFB7E4C7))),
@@ -80,7 +93,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Text('📋', style: TextStyle(fontSize: 64)),
+          const Icon(Icons.history_toggle_off,
+              size: 64, color: Color(0xFF2D6A4F)),
           const SizedBox(height: 16),
           Text(
             _t('noScans'),
@@ -107,7 +121,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
           color: const Color(0xFFDC2626),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
         ),
         child: const Icon(Icons.delete, color: Colors.white),
       ),
@@ -119,7 +133,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             builder: (_) => ResultScreen(
               result: entry.result,
               imageBytes: entry.imageBytes,
-              lang: entry.lang,
+              lang: appLang.value,
               skipSave: true,
             ),
           ),
@@ -128,22 +142,29 @@ class _HistoryScreenState extends State<HistoryScreen> {
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFF1D3525).withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF2D6A4F)),
+            color: const Color(0xFF16241C).withValues(alpha: 0.5),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: entry.pinned
+                  ? const Color(0xFF52B788)
+                  : const Color(0xFF2D6A4F),
+            ),
           ),
           child: Row(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.memory(
-                  entry.imageBytes,
-                  width: 64,
-                  height: 64,
-                  fit: BoxFit.cover,
-                  cacheWidth: 128,
-                  cacheHeight: 128,
-                ),
+                borderRadius: BorderRadius.circular(10),
+                child: entry.imageBytes.isNotEmpty
+                    ? Image.memory(
+                        entry.imageBytes,
+                        width: 64,
+                        height: 64,
+                        fit: BoxFit.cover,
+                        cacheWidth: 128,
+                        cacheHeight: 128,
+                        errorBuilder: (_, __, ___) => _imagePlaceholder(),
+                      )
+                    : _imagePlaceholder(),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -159,12 +180,31 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      '${isHealthy ? "✅" : "⚠️"} ${entry.result.diseaseName}',
-                      style: TextStyle(
-                        color: isHealthy ? const Color(0xFF4ADE80) : const Color(0xFFFCA5A5),
-                        fontSize: 12,
-                      ),
+                    Row(
+                      children: [
+                        Icon(
+                          isHealthy
+                              ? Icons.check_circle
+                              : Icons.warning_amber_rounded,
+                          size: 13,
+                          color: isHealthy
+                              ? const Color(0xFF4ADE80)
+                              : const Color(0xFFFCA5A5),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            entry.result.diseaseName,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: isHealthy
+                                  ? const Color(0xFF4ADE80)
+                                  : const Color(0xFFFCA5A5),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 6),
                     Row(
@@ -190,8 +230,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              const Icon(Icons.chevron_right, color: Color(0xFF40916C), size: 20),
+              const SizedBox(width: 4),
+              IconButton(
+                icon: Icon(
+                  entry.pinned ? Icons.push_pin : Icons.push_pin_outlined,
+                  color: entry.pinned
+                      ? const Color(0xFF52B788)
+                      : const Color(0xFF40916C),
+                  size: 20,
+                ),
+                tooltip: entry.pinned ? _t('unpin') : _t('pin'),
+                onPressed: () => _togglePin(entry.id),
+              ),
             ],
           ),
         ),
@@ -203,7 +253,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1D3525),
+        backgroundColor: const Color(0xFF16241C),
         title: Text(_t('clearHistory'), style: const TextStyle(color: Color(0xFFB7E4C7))),
         content: Text(_t('deleteAllConfirm'), style: const TextStyle(color: Color(0xFF74C69D))),
         actions: [

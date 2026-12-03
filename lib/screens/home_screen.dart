@@ -6,9 +6,14 @@ import 'package:image_picker/image_picker.dart';
 import '../models/crop_result.dart';
 import '../services/ai_service.dart';
 import '../services/language_provider.dart';
+import '../services/model_provider.dart';
 import '../services/translations.dart';
+import '../widgets/weather_card.dart';
 import 'api_key_screen.dart';
+import 'calendar_screen.dart';
+import 'dosage_calculator_screen.dart';
 import 'history_screen.dart';
+import 'market_screen.dart';
 import 'offline_screen.dart';
 import 'result_screen.dart';
 
@@ -34,59 +39,179 @@ class _HomeScreenState extends State<HomeScreen> {
     const langs = AppTranslations.supportedLanguages;
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF1D3525),
+      backgroundColor: const Color(0xFF16241C),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (_) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      builder: (_) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Select Language / भाषा चुनें',
+                style: TextStyle(
+                  color: Color(0xFFB7E4C7),
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: langs.map((code) {
+                  final selected = _lang == code;
+                  return GestureDetector(
+                    onTap: () {
+                      Navigator.pop(context);
+                      setLanguage(
+                          code); // updates notifier → rebuilds whole app
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? const Color(0xFF40916C)
+                            : const Color(0xFF2D6A4F).withValues(alpha: 0.4),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: selected
+                              ? const Color(0xFF74C69D)
+                              : const Color(0xFF2D6A4F),
+                        ),
+                      ),
+                      child: Text(
+                        AppTranslations.get(code, 'langName'),
+                        style: TextStyle(
+                          color:
+                              selected ? Colors.white : const Color(0xFF74C69D),
+                          fontSize: 14,
+                          fontWeight:
+                              selected ? FontWeight.bold : FontWeight.normal,
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showModelPicker() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF16241C),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, setSheet) => SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _t('modelTitle'),
+                  style: const TextStyle(
+                    color: Color(0xFFB7E4C7),
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _modelSheetOption(
+                  model: AiModel.accurate,
+                  title: _t('modelAccurate'),
+                  desc: _t('modelAccurateDesc'),
+                  onTap: () {
+                    setAiModel(AiModel.accurate);
+                    setSheet(() {});
+                  },
+                ),
+                const SizedBox(height: 10),
+                _modelSheetOption(
+                  model: AiModel.economy,
+                  title: _t('modelEconomy'),
+                  desc: _t('modelEconomyDesc'),
+                  onTap: () {
+                    setAiModel(AiModel.economy);
+                    setSheet(() {});
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _modelSheetOption({
+    required AiModel model,
+    required String title,
+    required String desc,
+    required VoidCallback onTap,
+  }) {
+    final selected = aiModel.value == model;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: selected
+              ? const Color(0xFF40916C).withValues(alpha: 0.25)
+              : const Color(0xFF1D3525).withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected ? const Color(0xFF52B788) : const Color(0xFF2D6A4F),
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Select Language / भाषा चुनें',
-              style: TextStyle(
-                color: Color(0xFFB7E4C7),
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-              ),
+            Icon(
+              selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+              color: selected ? const Color(0xFF52B788) : const Color(0xFF40916C),
+              size: 18,
             ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: langs.map((code) {
-                final selected = _lang == code;
-                return GestureDetector(
-                  onTap: () {
-                    Navigator.pop(context);
-                    setLanguage(code); // updates notifier → rebuilds whole app
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? const Color(0xFF40916C)
-                          : const Color(0xFF2D6A4F).withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: selected
-                            ? const Color(0xFF74C69D)
-                            : const Color(0xFF2D6A4F),
-                      ),
-                    ),
-                    child: Text(
-                      AppTranslations.get(code, 'langName'),
-                      style: TextStyle(
-                        color: selected ? Colors.white : const Color(0xFF74C69D),
-                        fontSize: 14,
-                        fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                      ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: Color(0xFFB7E4C7),
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                );
-              }).toList(),
+                  const SizedBox(height: 4),
+                  Text(
+                    desc,
+                    style: const TextStyle(
+                      color: Color(0xFF74C69D),
+                      fontSize: 12,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -105,6 +230,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (picked != null) {
         final bytes = await picked.readAsBytes();
         final blurry = await compute(AIService.isImageTooBlurry, bytes);
+        if (!mounted) return;
         setState(() {
           _imageBytes = bytes;
           _imageBlurry = blurry;
@@ -112,12 +238,14 @@ class _HomeScreenState extends State<HomeScreen> {
         });
       }
     } catch (e) {
-      setState(() => _error = 'Could not access ${source.name}: $e');
+      if (mounted) setState(() => _error = 'Could not access ${source.name}: $e');
     }
   }
 
   Future<void> _analyzeCrop() async {
     if (_imageBytes == null) return;
+    // Capture lang now — user might switch language while AI is processing
+    final lang = _lang;
     setState(() {
       _loading = true;
       _error = null;
@@ -130,10 +258,10 @@ class _HomeScreenState extends State<HomeScreen> {
       // Use demo data if API key not configured
       if (AIService.isApiKeyMissing()) {
         await Future.delayed(const Duration(seconds: 1));
-        result = _aiService.getDemoResult(_lang);
+        result = _aiService.getDemoResult(lang);
         isDemo = true;
       } else {
-        result = await _aiService.analyzeCropBytes(_imageBytes!, _lang);
+        result = await _aiService.analyzeCropBytes(_imageBytes!, lang);
       }
 
       if (mounted) {
@@ -143,7 +271,7 @@ class _HomeScreenState extends State<HomeScreen> {
             builder: (_) => ResultScreen(
               result: result,
               imageBytes: _imageBytes!,
-              lang: _lang,
+              lang: lang,
               isDemo: isDemo,
             ),
           ),
@@ -151,8 +279,10 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     } catch (e) {
       final msg = e.toString();
-      if (msg.contains('quota') || msg.contains('RESOURCE_EXHAUSTED') || msg.contains('rate')) {
-        final result = _aiService.getDemoResult(_lang);
+      if (msg.contains('quota') ||
+          msg.contains('RESOURCE_EXHAUSTED') ||
+          msg.contains('rate')) {
+        final result = _aiService.getDemoResult(lang);
         if (mounted) {
           Navigator.push(
             context,
@@ -160,9 +290,9 @@ class _HomeScreenState extends State<HomeScreen> {
               builder: (_) => ResultScreen(
                 result: result,
                 imageBytes: _imageBytes!,
-                lang: _lang,
+                lang: lang,
                 isDemo: true,
-                demoReason: 'API rate limit reached. Showing demo — wait a minute and try again.',
+                demoReason: _t('rateLimitMsg'),
               ),
             ),
           );
@@ -192,33 +322,40 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF0A1A0A),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Column(
-              children: [
-                _buildHeader(),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
-                    child: Column(
-                      children: [
-                        _buildUploadZone(),
-                        const SizedBox(height: 20),
-                        if (_imageBlurry) _buildBlurWarning(),
-                        if (_networkError) _buildNetworkError(),
-                        if (_error != null) _buildErrorBanner(),
-                        _buildAnalyzeButton(),
-                        const SizedBox(height: 28),
-                        _buildFooter(),
-                      ],
+    // Rebuild in place when the language changes (from the picker) so we
+    // re-translate without remounting the app / losing the navigation stack.
+    return ValueListenableBuilder<String>(
+      valueListenable: appLang,
+      builder: (context, _, __) => Scaffold(
+        backgroundColor: const Color(0xFF10211A),
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Column(
+                children: [
+                  _buildHeader(),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+                      child: Column(
+                        children: [
+                          _buildUploadZone(),
+                          const SizedBox(height: 14),
+                          if (_imageBlurry) _buildBlurWarning(),
+                          if (_networkError) _buildNetworkError(),
+                          if (_error != null) _buildErrorBanner(),
+                          _buildAnalyzeButton(),
+                          const SizedBox(height: 14),
+                          WeatherCard(lang: _lang),
+                          const SizedBox(height: 28),
+                          _buildFooter(),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -229,7 +366,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildHeader() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [Color(0xFF1B4332), Color(0xFF2D6A4F)],
@@ -249,34 +386,22 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       child: Row(
         children: [
-          const Text('🌿', style: TextStyle(fontSize: 32)),
-          const SizedBox(width: 12),
+          const Icon(Icons.eco, color: Color(0xFFB7E4C7), size: 24),
+          const SizedBox(width: 8),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _t('title'),
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFFB7E4C7),
-                    letterSpacing: 1,
-                  ),
-                ),
-                Text(
-                  _t('subtitle'),
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFF74C69D),
-                  ),
-                ),
-              ],
+            child: Text(
+              _t('title'),
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFFB7E4C7),
+                letterSpacing: 0.5,
+              ),
             ),
           ),
-          IconButton(
-            icon: const Icon(Icons.history, color: Color(0xFFB7E4C7)),
-            tooltip: 'History',
+          _headerIconButton(
+            icon: Icons.history,
+            tooltip: _t('historyTitle'),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -284,9 +409,19 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-          IconButton(
-            icon: const Icon(Icons.key, color: Color(0xFFB7E4C7)),
-            tooltip: 'API Key',
+          const SizedBox(width: 4),
+          ValueListenableBuilder<AiModel>(
+            valueListenable: aiModel,
+            builder: (_, model, __) => _headerIconButton(
+              icon: model == AiModel.accurate ? Icons.auto_awesome : Icons.bolt,
+              tooltip: _t('modelTitle'),
+              onPressed: _showModelPicker,
+            ),
+          ),
+          const SizedBox(width: 4),
+          _headerIconButton(
+            icon: Icons.key,
+            tooltip: _t('apiKeySettings'),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -294,30 +429,32 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-          GestureDetector(
-            onTap: _showLanguagePicker,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFF74C69D).withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFF52B788)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.language, color: Color(0xFFB7E4C7), size: 14),
-                  const SizedBox(width: 4),
-                  Text(
-                    AppTranslations.get(_lang, 'langName'),
-                    style: const TextStyle(fontSize: 12, color: Color(0xFFB7E4C7)),
-                  ),
-                ],
-              ),
-            ),
+          const SizedBox(width: 4),
+          _headerIconButton(
+            icon: Icons.language,
+            tooltip: AppTranslations.get(_lang, 'langName'),
+            onPressed: _showLanguagePicker,
           ),
         ],
       ),
+    );
+  }
+
+  /// Compact header action button — tighter than the default IconButton so
+  /// several fit without crowding the header.
+  Widget _headerIconButton({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+  }) {
+    return IconButton(
+      icon: Icon(icon, color: const Color(0xFFB7E4C7), size: 22),
+      tooltip: tooltip,
+      onPressed: onPressed,
+      visualDensity: VisualDensity.compact,
+      padding: const EdgeInsets.all(6),
+      constraints: const BoxConstraints(),
+      splashRadius: 22,
     );
   }
 
@@ -325,7 +462,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: const Color(0xFF1D3525).withValues(alpha: 0.5),
+        color: const Color(0xFF16241C).withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFF2D6A4F), width: 2),
       ),
@@ -353,7 +490,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: Colors.black.withValues(alpha: 0.6),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.close, color: Colors.white, size: 18),
+                      child: const Icon(Icons.close,
+                          color: Colors.white, size: 18),
                     ),
                   ),
                 ),
@@ -361,7 +499,8 @@ class _HomeScreenState extends State<HomeScreen> {
             )
           : Column(
               children: [
-                const Text('📸', style: TextStyle(fontSize: 52)),
+                const Icon(Icons.add_a_photo_outlined,
+                    size: 48, color: Color(0xFF52B788)),
                 const SizedBox(height: 12),
                 Text(
                   _t('upload'),
@@ -430,7 +569,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       child: Row(
         children: [
-          const Text('⚠️', style: TextStyle(fontSize: 16)),
+          const Icon(Icons.warning_amber_rounded,
+              color: Color(0xFFFBBF24), size: 18),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -473,12 +613,14 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           Row(
             children: [
-              const Text('📡', style: TextStyle(fontSize: 16)),
+              const Icon(Icons.wifi_off_rounded,
+                  color: Color(0xFFFBBF24), size: 18),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   _t('noConnection'),
-                  style: const TextStyle(color: Color(0xFFFDE68A), fontSize: 13),
+                  style:
+                      const TextStyle(color: Color(0xFFFDE68A), fontSize: 13),
                 ),
               ),
             ],
@@ -522,7 +664,7 @@ class _HomeScreenState extends State<HomeScreen> {
               : const Color(0xFF52B788).withValues(alpha: 0.2),
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
           elevation: enabled ? 8 : 0,
           shadowColor: const Color(0xFF40916C).withValues(alpha: 0.3),
@@ -550,16 +692,29 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               )
-            : Text(
-                '${_t('analyze')} 🔬',
-                style: TextStyle(
-                  color: enabled
-                      ? const Color(0xFFD8F3DC)
-                      : const Color(0xFF52B788),
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  letterSpacing: 0.5,
-                ),
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.center_focus_strong,
+                    size: 20,
+                    color: enabled
+                        ? const Color(0xFFD8F3DC)
+                        : const Color(0xFF52B788),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    _t('analyze'),
+                    style: TextStyle(
+                      color: enabled
+                          ? const Color(0xFFD8F3DC)
+                          : const Color(0xFF52B788),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ],
               ),
       ),
     );
@@ -571,10 +726,87 @@ class _HomeScreenState extends State<HomeScreen> {
       decoration: const BoxDecoration(
         border: Border(top: BorderSide(color: Color(0xFF1B4332))),
       ),
-      child: Text(
-        _t('footer'),
-        textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 11, color: Color(0xFF2D6A4F)),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                  child: _buildFooterButton(
+                icon: Icons.calendar_month,
+                label: _t('cropCalendar'),
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => CalendarScreen(lang: _lang),
+                    )),
+              )),
+              const SizedBox(width: 10),
+              Expanded(
+                  child: _buildFooterButton(
+                icon: Icons.storefront,
+                label: _t('marketPrices'),
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => MarketScreen(lang: _lang),
+                    )),
+              )),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                  child: _buildFooterButton(
+                icon: Icons.menu_book,
+                label: _t('diseaseGuide'),
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => OfflineScreen(lang: _lang),
+                    )),
+              )),
+              const SizedBox(width: 10),
+              Expanded(
+                  child: _buildFooterButton(
+                icon: Icons.calculate,
+                label: _t('doseCalc'),
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => DosageCalculatorScreen(lang: _lang),
+                    )),
+              )),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            _t('footer'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 11, color: Color(0xFF2D6A4F)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFooterButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return OutlinedButton.icon(
+      onPressed: onTap,
+      icon: Icon(icon, size: 15, color: const Color(0xFF74C69D)),
+      label: Text(
+        label,
+        style: const TextStyle(color: Color(0xFF74C69D), fontSize: 12),
+        overflow: TextOverflow.ellipsis,
+      ),
+      style: OutlinedButton.styleFrom(
+        side: const BorderSide(color: Color(0xFF2D6A4F)),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     );
   }

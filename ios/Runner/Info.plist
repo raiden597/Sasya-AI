@@ -2,12 +2,19 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Privacy usage descriptions (required by iOS / App Store review) -->
+	<key>NSCameraUsageDescription</key>
+	<string>Sasya AI uses the camera to photograph your crop so it can detect plant diseases.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Sasya AI needs access to your photos so you can select a crop image to analyze.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Sasya AI uses your location to show local weather and crop disease risk near your farm. Location is never stored or shared.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Crop Doctor</string>
+	<string>Sasya AI</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
