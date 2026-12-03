@@ -234,12 +234,25 @@ class _HomeScreenState extends State<HomeScreen> {
         setState(() {
           _imageBytes = bytes;
           _imageBlurry = blurry;
+          _networkError = false;
           _error = null;
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = 'Could not access ${source.name}: $e');
+      debugPrint('Image pick failed (${source.name}): $e');
+      if (mounted) setState(() => _error = _t('errImageAccess'));
     }
+  }
+
+  /// User-facing message for a failed analysis. Raw server bodies and
+  /// exception text go to the debug log only.
+  String _analysisErrorMessage(Object e) {
+    if (e is AiHttpException) {
+      if (e.statusCode == 401) return _t('errInvalidKey');
+      if (e.statusCode == 402) return _t('errNoCredits');
+      return '${_t('errAnalysis')} (HTTP ${e.statusCode})';
+    }
+    return _t('errAnalysis');
   }
 
   Future<void> _analyzeCrop() async {
@@ -248,6 +261,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final lang = _lang;
     setState(() {
       _loading = true;
+      _networkError = false;
       _error = null;
     });
 
@@ -290,7 +304,8 @@ class _HomeScreenState extends State<HomeScreen> {
           msg.contains('Connection refused')) {
         if (mounted) setState(() => _networkError = true);
       } else {
-        if (mounted) setState(() => _error = 'Analysis failed: $e');
+        debugPrint('Analysis failed: $e');
+        if (mounted) setState(() => _error = _analysisErrorMessage(e));
       }
     } finally {
       if (mounted) setState(() => _loading = false);

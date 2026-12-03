@@ -25,7 +25,7 @@ class _WeatherCardState extends State<WeatherCard> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool requestPermission = false}) async {
     setState(() {
       _loading = true;
       _permDenied = false;
@@ -35,7 +35,7 @@ class _WeatherCardState extends State<WeatherCard> {
     var denied = false;
     var deniedForever = false;
     try {
-      data = await WeatherService.fetch();
+      data = await WeatherService.fetch(requestPermission: requestPermission);
     } on LocationDeniedException catch (e) {
       denied = true;
       deniedForever = e.forever;
@@ -52,6 +52,9 @@ class _WeatherCardState extends State<WeatherCard> {
   /// When the OS will no longer show the permission prompt, Retry can't help —
   /// send the user to the app's settings page instead. Re-checks first in case
   /// they already granted it there and came back.
+  ///
+  /// When permission simply hasn't been granted yet, this is the user's
+  /// explicit "Use my location" tap — the only place the OS prompt is shown.
   Future<void> _onRetry() async {
     if (_permDeniedForever) {
       final p = await Geolocator.checkPermission();
@@ -60,8 +63,11 @@ class _WeatherCardState extends State<WeatherCard> {
         return;
       }
     }
-    await _load();
+    await _load(requestPermission: _permDenied);
   }
+
+  /// Permission not granted, but the OS can still ask — invite the user in.
+  bool get _canAsk => _permDenied && !_permDeniedForever;
 
   Color _advisoryColor(String key) {
     switch (key) {
@@ -115,11 +121,19 @@ class _WeatherCardState extends State<WeatherCard> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off_rounded,
-                  size: 30, color: Color(0xFF52B788)),
+              Icon(
+                  _canAsk
+                      ? Icons.location_on_outlined
+                      : Icons.cloud_off_rounded,
+                  size: 30,
+                  color: const Color(0xFF52B788)),
               const SizedBox(height: 8),
               Text(
-                _permDenied ? _t('locationDenied') : _t('weatherError'),
+                _canAsk
+                    ? _t('weatherPrompt')
+                    : _permDenied
+                        ? _t('locationDenied')
+                        : _t('weatherError'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Color(0xFF74C69D), fontSize: 13),
               ),
@@ -127,7 +141,11 @@ class _WeatherCardState extends State<WeatherCard> {
               GestureDetector(
                 onTap: _onRetry,
                 child: Text(
-                  _permDeniedForever ? _t('openSettings') : _t('retry'),
+                  _canAsk
+                      ? _t('weatherEnable')
+                      : _permDeniedForever
+                          ? _t('openSettings')
+                          : _t('retry'),
                   style: const TextStyle(
                     color: Color(0xFF74C69D),
                     fontSize: 13,

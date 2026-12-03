@@ -32,6 +32,17 @@ class AiRateLimitException implements Exception {
   String toString() => 'AiRateLimitException';
 }
 
+/// Any other non-200 reply from the AI provider. The raw body is kept for
+/// debugging but should not be shown to users.
+class AiHttpException implements Exception {
+  final int statusCode;
+  final String body;
+  const AiHttpException(this.statusCode, this.body);
+
+  @override
+  String toString() => 'AiHttpException($statusCode): $body';
+}
+
 class AIService {
   static String get _apiKey => KeyService.currentKey ?? '';
 
@@ -102,7 +113,7 @@ class AIService {
 
     if (response.statusCode == 429) throw AiRateLimitException();
     if (response.statusCode != 200) {
-      throw Exception('HTTP ${response.statusCode}: ${response.body}');
+      throw AiHttpException(response.statusCode, response.body);
     }
 
     final Map<String, dynamic> body;

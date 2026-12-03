@@ -3,10 +3,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// AI model tiers the user can choose between for crop analysis.
 enum AiModel {
-  /// Higher accuracy — Gemini 2.5 Flash (stable, strong vision). Default.
+  /// Higher accuracy — Gemini 2.5 Flash (stable, strong vision).
   accurate('google/gemini-2.5-flash'),
 
   /// Cheaper & faster — Gemini 3.1 Flash Lite. Uses fewer credits per scan.
+  /// Default.
   economy('google/gemini-3.1-flash-lite');
 
   const AiModel(this.slug);

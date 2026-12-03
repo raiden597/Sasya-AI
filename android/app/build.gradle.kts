@@ -46,11 +46,33 @@ android {
 
     buildTypes {
         release {
-            signingConfig = if (keyPropertiesFile.exists())
-                signingConfigs.getByName("release")
-            else
-                signingConfigs.getByName("debug")
+            // Debug-signed release builds are only allowed when explicitly
+            // requested (ALLOW_DEBUG_SIGNING=true), e.g. for contributors
+            // without the keystore. Otherwise a missing key.properties would
+            // silently produce an APK that can't update existing installs.
+            if (keyPropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            } else if (System.getenv("ALLOW_DEBUG_SIGNING") == "true") {
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
+    }
+}
+
+// Fail fast with a clear message instead of producing an unsigned build.
+gradle.taskGraph.whenReady {
+    val releasePackaging = allTasks.any {
+        it.project == project &&
+            (it.name == "assembleRelease" || it.name == "bundleRelease")
+    }
+    if (releasePackaging && !keyPropertiesFile.exists() &&
+        System.getenv("ALLOW_DEBUG_SIGNING") != "true"
+    ) {
+        throw GradleException(
+            "android/key.properties not found, so the release build can't be " +
+                "signed. Add it (see README), or set ALLOW_DEBUG_SIGNING=true " +
+                "to build a debug-signed release for local testing only."
+        )
     }
 }
 

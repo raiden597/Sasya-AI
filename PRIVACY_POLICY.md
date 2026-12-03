@@ -1,6 +1,6 @@
 # Privacy Policy — Sasya AI
 
-**Last updated: June 2026**
+**Last updated: December 2026**
 
 Sasya AI ("the app", "we", "us") respects your privacy. This policy explains what information the app handles and how. In short: we do not run any servers of our own, and we do not collect or store your personal data.
 
@@ -12,11 +12,11 @@ Sasya AI does not collect, store, or share any personal data on our own servers.
 
 **Photos you scan** — Images you take or select are sent directly to a third-party AI service for disease analysis. We do not store these images, and they do not pass through any server owned by us.
 
-**API key** — The API key you enter is stored only on your own device using Android's local storage (SharedPreferences). It is never transmitted to us and never leaves your device except to authenticate your requests with the AI service.
+**API key** — The API key you enter is stored only on your own device, in the app's local storage (SharedPreferences on Android, NSUserDefaults on iOS). It is excluded from Android cloud backups. It is never transmitted to us and never leaves your device except to authenticate your requests with the AI service.
 
 **Scan history** — Your past scans are saved only on your device. We have no access to them. Uninstalling the app removes this history.
 
-**Location** — Your device location is accessed only to fetch local weather conditions for the crop disease risk widget. Your coordinates are sent directly to Open-Meteo (open-meteo.com), an open-source weather service. Location is never stored by us, never shared with any party other than Open-Meteo, and is only accessed when the weather widget is active.
+**Location** — The app asks for location only after you tap "Use my location" on the weather card, and uses approximate (not precise) location. It is used only to fetch local weather conditions for the farm-advice widget. Your coordinates are sent directly to Open-Meteo (open-meteo.com), an open-source weather service. Location is never stored by us and never shared with any party other than Open-Meteo. You can turn it off at any time in your phone's settings; the rest of the app works without it.
 
 ## Third-party services
 
@@ -37,7 +37,7 @@ We do not control and are not responsible for the data practices of these third-
 
 **Internet** — to send images to the AI service and return a diagnosis, and to fetch weather and market price data
 
-**Location (optional)** — to show local weather conditions and crop disease risk near your farm; only used when the weather widget is visible; never stored or shared by us
+**Location (optional, approximate)** — to show local weather and farm advice near you; requested only when you choose "Use my location"; never stored or shared by us
 
 The app requests these permissions only to provide its core functions. It does not access your contacts, messages, call logs, or any other data.
 

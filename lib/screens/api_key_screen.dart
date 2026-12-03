@@ -113,8 +113,35 @@ class _ApiKeyScreenState extends State<ApiKeyScreen> {
     }
   }
 
-  void _useDemo() {
-    KeyService.clearKey();
+  Future<void> _useDemo() async {
+    // Switching to demo deletes the saved key — confirm before doing that.
+    if (KeyService.hasKey) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: const Color(0xFF16241C),
+          title: Text(_t('keyRemoveTitle'),
+              style: const TextStyle(color: Color(0xFFB7E4C7))),
+          content: Text(_t('keyRemoveMsg'),
+              style: const TextStyle(color: Color(0xFF74C69D))),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(_t('cancel'),
+                  style: const TextStyle(color: Color(0xFF74C69D))),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(_t('remove'),
+                  style: const TextStyle(color: Color(0xFFF87171))),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    await KeyService.clearKey();
+    if (!mounted) return;
     if (widget.isEditing) {
       Navigator.pop(context);
     } else {

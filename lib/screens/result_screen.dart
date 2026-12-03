@@ -103,37 +103,38 @@ class _ResultScreenState extends State<ResultScreen> {
 
   void _shareResult() {
     final buf = StringBuffer();
-    buf.writeln('🌿 Sasya AI — Analysis Report');
+    buf.writeln('🌿 Sasya AI — ${_t('shareTitle')}');
     buf.writeln();
-    buf.writeln('🌾 Crop: ${result.cropName}');
-    buf.writeln('${result.isHealthy ? "✅" : "⚠️"} Disease: ${result.diseaseName}');
-    buf.writeln('📊 Severity: ${result.severity}');
-    buf.writeln('🎯 Confidence: ${result.confidence}');
+    buf.writeln('🌾 ${_t('shareCrop')}: ${result.cropName}');
+    buf.writeln('${result.isHealthy ? "✅" : "⚠️"} ${_t('shareDisease')}: ${result.diseaseName}');
+    buf.writeln('📊 ${_t('severity')}: ${result.severity}');
+    buf.writeln('🎯 ${_t('confidence')}: ${result.confidence}');
     if (result.symptoms.isNotEmpty) {
       buf.writeln();
-      buf.writeln('🔍 Symptoms: ${result.symptoms}');
+      buf.writeln('🔍 ${_t('symptoms')}: ${result.symptoms}');
     }
     if (result.treatment.isNotEmpty) {
       buf.writeln();
-      buf.writeln('💊 Treatment:');
+      buf.writeln('💊 ${_t('treatment')}:');
       for (int i = 0; i < result.treatment.length; i++) {
         buf.writeln('${i + 1}. ${result.treatment[i]}');
       }
     }
     if (result.prevention.isNotEmpty) {
       buf.writeln();
-      buf.writeln('🛡️ Prevention:');
+      buf.writeln('🛡️ ${_t('prevention')}:');
       for (final tip in result.prevention) {
         buf.writeln('✓ $tip');
       }
     }
     if (result.pesticide.isNotEmpty) {
       buf.writeln();
-      buf.writeln('🧪 Recommended: ${result.pesticide}');
+      buf.writeln('🧪 ${_t('recommended')}: ${result.pesticide}');
     }
     buf.writeln();
-    buf.writeln('📱 Diagnosed by Sasya AI');
-    Share.share(buf.toString(), subject: 'Sasya AI — ${result.cropName} Analysis');
+    buf.writeln('📱 ${_t('shareFooter')}');
+    Share.share(buf.toString(),
+        subject: 'Sasya AI — ${result.cropName} ${_t('shareTitle')}');
   }
 
   Color _severityColor() {

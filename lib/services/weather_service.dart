@@ -77,7 +77,10 @@ class WeatherService {
   /// Returns the forecast, or null if it couldn't be fetched (offline, GPS
   /// off, timeout, bad response). Throws [LocationDeniedException] when
   /// location permission is missing, so the UI can say so accurately.
-  static Future<WeatherForecast?> fetch() async {
+  ///
+  /// Shows the OS permission prompt only when [requestPermission] is true —
+  /// i.e. after the user tapped "Use my location" — never on screen load.
+  static Future<WeatherForecast?> fetch({bool requestPermission = false}) async {
     final now = DateTime.now();
     if (_cached != null &&
         _cacheTime != null &&
@@ -88,7 +91,7 @@ class WeatherService {
     LocationPermission permission;
     try {
       permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
+      if (permission == LocationPermission.denied && requestPermission) {
         permission = await Geolocator.requestPermission();
       }
     } catch (_) {

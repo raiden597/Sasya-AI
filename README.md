@@ -8,10 +8,14 @@ AI-powered plant and crop disease detection for Indian farmers. Photograph any d
 
 ## Features
 
-- **AI diagnosis** — works on any plant or crop, powered by Google Gemini via OpenRouter
-- **Offline disease guide** — browse 30 common diseases across 10 major crops with no internet
+- **AI diagnosis** — works on any plant or crop, powered by Google Gemini via OpenRouter (choose Accurate or Economy model)
+- **Offline disease guide** — browse 59 common diseases across 19 major crops with no internet
+- **Spray dose calculator** — how much product to mix for your tank size, including tank mixes and alternatives
+- **Crop calendar** — sowing and harvest windows plus seasonal disease alerts for kharif, rabi and year-round crops
+- **Mandi prices** — latest Agmarknet market prices by crop and state (data.gov.in)
+- **7-day farm weather** — forecast and spraying advice for your area (optional, approximate location)
 - **8 languages** — English, Hindi, Marathi, Tamil, Telugu, Bengali, Kannada, Punjabi
-- **Scan history** — all past analyses saved on your device
+- **Scan history** — past analyses saved on your device; pin the important ones
 - **Share results** — send diagnosis to other farmers or agronomists
 - **Read aloud** — tap the speaker icon to hear the diagnosis read out in your language
 - **Low-end device support** — optimised for budget Android phones
@@ -58,6 +62,17 @@ Requirements: Flutter 3.0+, Android SDK
 ```bash
 # Release APK
 flutter build apk --release
+```
+
+Release builds are signed with the keystore described in `android/key.properties` (not committed). Without that file the release build stops with an error. To make a debug-signed release for local testing only, set `ALLOW_DEBUG_SIGNING=true` first:
+
+```bash
+ALLOW_DEBUG_SIGNING=true flutter build apk --release
+```
+
+```bash
+# Tests
+flutter test
 ```
 
 ---
