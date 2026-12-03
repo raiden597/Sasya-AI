@@ -279,24 +279,10 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     } catch (e) {
       final msg = e.toString();
-      if (msg.contains('quota') ||
-          msg.contains('RESOURCE_EXHAUSTED') ||
-          msg.contains('rate')) {
-        final result = _aiService.getDemoResult(lang);
-        if (mounted) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => ResultScreen(
-                result: result,
-                imageBytes: _imageBytes!,
-                lang: lang,
-                isDemo: true,
-                demoReason: _t('rateLimitMsg'),
-              ),
-            ),
-          );
-        }
+      if (e is AiRateLimitException) {
+        // Never substitute the demo diagnosis here: it would appear next to
+        // the farmer's real photo and could be mistaken for a real result.
+        if (mounted) setState(() => _error = _t('rateLimitMsg'));
       } else if (e is TimeoutException ||
           msg.contains('SocketException') ||
           msg.contains('ClientException') ||

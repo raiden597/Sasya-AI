@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import '../services/translations.dart';
 import '../services/weather_service.dart';
 
@@ -14,6 +15,7 @@ class _WeatherCardState extends State<WeatherCard> {
   WeatherForecast? _data;
   bool _loading = true;
   bool _permDenied = false;
+  bool _permDeniedForever = false;
 
   String _t(String key) => AppTranslations.get(widget.lang, key);
 
@@ -24,14 +26,41 @@ class _WeatherCardState extends State<WeatherCard> {
   }
 
   Future<void> _load() async {
-    setState(() { _loading = true; _permDenied = false; });
-    final data = await WeatherService.fetch();
+    setState(() {
+      _loading = true;
+      _permDenied = false;
+      _permDeniedForever = false;
+    });
+    WeatherForecast? data;
+    var denied = false;
+    var deniedForever = false;
+    try {
+      data = await WeatherService.fetch();
+    } on LocationDeniedException catch (e) {
+      denied = true;
+      deniedForever = e.forever;
+    }
     if (!mounted) return;
     setState(() {
       _data = data;
       _loading = false;
-      _permDenied = data == null;
+      _permDenied = denied;
+      _permDeniedForever = deniedForever;
     });
+  }
+
+  /// When the OS will no longer show the permission prompt, Retry can't help —
+  /// send the user to the app's settings page instead. Re-checks first in case
+  /// they already granted it there and came back.
+  Future<void> _onRetry() async {
+    if (_permDeniedForever) {
+      final p = await Geolocator.checkPermission();
+      if (p == LocationPermission.deniedForever) {
+        await Geolocator.openAppSettings();
+        return;
+      }
+    }
+    await _load();
   }
 
   Color _advisoryColor(String key) {
@@ -96,9 +125,9 @@ class _WeatherCardState extends State<WeatherCard> {
               ),
               const SizedBox(height: 8),
               GestureDetector(
-                onTap: _load,
+                onTap: _onRetry,
                 child: Text(
-                  _t('retry'),
+                  _permDeniedForever ? _t('openSettings') : _t('retry'),
                   style: const TextStyle(
                     color: Color(0xFF74C69D),
                     fontSize: 13,

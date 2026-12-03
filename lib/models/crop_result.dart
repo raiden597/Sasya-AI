@@ -37,8 +37,15 @@ class CropAnalysisResult {
           .toList();
     }
 
+    // The prompt asks for English yes/no; the native-language "yes" words are a
+    // fallback in case the model translates the value anyway.
+    const nativeYes = [
+      'हाँ', 'हां', 'होय', 'ஆம்', 'అవును', 'হ্যাঁ', 'ಹೌದು', 'ਹਾਂ', 'स्वस्थ',
+    ];
     final healthy = getField('HEALTHY').toLowerCase();
-    final isHealthy = healthy.startsWith('y') || healthy.contains('स्वस्थ');
+    final isHealthy = healthy.startsWith('y') ||
+        healthy.startsWith('true') ||
+        nativeYes.any(healthy.startsWith);
 
     return CropAnalysisResult(
       cropName: getField('CROP').isEmpty ? 'Unknown plant' : getField('CROP'),

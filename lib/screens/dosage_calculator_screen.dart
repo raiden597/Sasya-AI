@@ -1,25 +1,8 @@
 import 'package:flutter/material.dart';
 import '../data/disease_database.dart';
+import '../services/dose_parser.dart';
 import '../services/language_provider.dart';
 import '../services/translations.dart';
-
-/// A dose parsed from a pesticide string, e.g. "2g/L" or "1.5mL/L".
-class _Dose {
-  final double perLitre;
-  final String unit; // 'g' or 'mL'
-  const _Dose(this.perLitre, this.unit);
-
-  /// Extracts the first "<number>g/L" or "<number>mL/L" from [text].
-  static _Dose? parse(String text) {
-    final m = RegExp(r'([\d.]+)\s*(ml|g)\s*/\s*l', caseSensitive: false)
-        .firstMatch(text);
-    if (m == null) return null;
-    final value = double.tryParse(m.group(1)!);
-    if (value == null) return null;
-    final unit = m.group(2)!.toLowerCase() == 'ml' ? 'mL' : 'g';
-    return _Dose(value, unit);
-  }
-}
 
 class DosageCalculatorScreen extends StatefulWidget {
   final String lang;
@@ -220,10 +203,10 @@ class _DosageCalculatorScreenState extends State<DosageCalculatorScreen> {
 
   Widget _buildResult() {
     if (_disease == null) return const SizedBox.shrink();
-    final dose = _Dose.parse(_disease!.pesticide);
+    final options = parseDoseOptions(_disease!.pesticide);
     final tank = double.tryParse(_tankController.text.trim());
 
-    if (dose == null) {
+    if (options.isEmpty) {
       return _resultBox(
         color: const Color(0xFFFBBF24),
         child: Text(
@@ -242,13 +225,7 @@ class _DosageCalculatorScreenState extends State<DosageCalculatorScreen> {
       );
     }
 
-    final total = dose.perLitre * tank;
-    final totalStr = total == total.roundToDouble()
-        ? total.toStringAsFixed(0)
-        : total.toStringAsFixed(1);
-    final doseStr = dose.perLitre == dose.perLitre.roundToDouble()
-        ? dose.perLitre.toStringAsFixed(0)
-        : dose.perLitre.toStringAsFixed(1);
+    final multipleOptions = options.length > 1;
 
     return _resultBox(
       color: const Color(0xFF4ADE80),
@@ -259,45 +236,103 @@ class _DosageCalculatorScreenState extends State<DosageCalculatorScreen> {
             _t('youNeed'),
             style: const TextStyle(color: Color(0xFF74C69D), fontSize: 12),
           ),
-          const SizedBox(height: 6),
-          Text(
-            '$totalStr ${dose.unit}',
-            style: const TextStyle(
-              color: Color(0xFF4ADE80),
-              fontSize: 32,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 4),
+          if (multipleOptions) ...[
+            const SizedBox(height: 8),
+            _buildNote(_t('doseUseOne')),
+          ],
+          for (var i = 0; i < options.length; i++) ...[
+            if (i > 0)
+              const Divider(height: 24, color: Color(0xFF2D6A4F)),
+            if (i == 0) const SizedBox(height: 10),
+            if (multipleOptions)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  '${_t('doseOption')} ${i + 1}',
+                  style: const TextStyle(
+                    color: Color(0xFFB7E4C7),
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            for (final c in options[i]) _buildComponent(c, tank),
+            if (options[i].length > 1) _buildNote(_t('doseMixAll')),
+          ],
+          const SizedBox(height: 10),
           Text(
             '${_t('mixInto')} ${_tankController.text.trim()} ${_t('litres')} ${_t('ofWater')}',
             style: const TextStyle(color: Color(0xFFBBF7D0), fontSize: 13, height: 1.4),
           ),
           const SizedBox(height: 10),
           Container(
+            width: double.infinity,
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: Colors.black.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${_t('rate')}: $doseStr ${dose.unit}/${_t('litreShort')}',
-                  style: const TextStyle(color: Color(0xFF74C69D), fontSize: 12),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _disease!.pesticide,
-                  style: const TextStyle(
-                      color: Color(0xFF52B788), fontSize: 11, height: 1.4),
-                ),
-              ],
+            child: Text(
+              _disease!.pesticide,
+              style: const TextStyle(
+                  color: Color(0xFF52B788), fontSize: 11, height: 1.4),
             ),
           ),
           const SizedBox(height: 12),
           _buildLabelReminder(),
+        ],
+      ),
+    );
+  }
+
+  /// One product line: total amount for the tank, product name, and rate.
+  Widget _buildComponent(DoseComponent c, double tank) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${formatDoseAmount(c.perLitre * tank)} ${c.unit}',
+            style: const TextStyle(
+              color: Color(0xFF4ADE80),
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          if (c.product.isNotEmpty)
+            Text(
+              c.product,
+              style: const TextStyle(
+                color: Color(0xFFB7E4C7),
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          Text(
+            '${_t('rate')}: ${formatDoseAmount(c.perLitre)} ${c.unit}/${_t('litreShort')}',
+            style: const TextStyle(color: Color(0xFF74C69D), fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNote(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.info_outline, color: Color(0xFFFBBF24), size: 14),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                  color: Color(0xFFFDE68A), fontSize: 12, height: 1.4),
+            ),
+          ),
         ],
       ),
     );

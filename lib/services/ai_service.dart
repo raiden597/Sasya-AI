@@ -25,45 +25,27 @@ String _compressAndEncode(Uint8List bytes) {
   return base64Encode(Uint8List.fromList(img.encodeJpg(resized, quality: 70)));
 }
 
+/// Thrown when the AI provider rejects the request for rate/quota reasons
+/// (HTTP 429). Callers should ask the user to wait, not fall back to fake data.
+class AiRateLimitException implements Exception {
+  @override
+  String toString() => 'AiRateLimitException';
+}
+
 class AIService {
   static String get _apiKey => KeyService.currentKey ?? '';
 
-  /// The user-selected model (defaults to the more accurate tier).
+  /// The user-selected model (defaults to the economy tier).
   static String get _model => aiModel.value.slug;
   static const String _baseUrl = 'https://openrouter.ai/api/v1/chat/completions';
 
   static bool isApiKeyMissing() => !KeyService.hasKey;
 
-  // Cached max_tokens: fetched from account balance, refreshed every 5 min
-  static int _cachedMaxTokens = 400;
-  static DateTime? _cacheTime;
-
-  static int _tokensFromBudget(dynamic remaining) {
-    if (remaining == null) return 400; // no cap info, use safe default
-    // On OpenRouter, 1 credit = 1 affordable output token
-    // Keep a 10-token buffer and cap at 500
-    return ((remaining as num).toDouble() - 2).clamp(10.0, 500.0).toInt();
-  }
-
-  Future<int> _getOptimalMaxTokens() async {
-    final now = DateTime.now();
-    if (_cacheTime != null && now.difference(_cacheTime!) < const Duration(minutes: 5)) {
-      return _cachedMaxTokens;
-    }
-    try {
-      final res = await http.get(
-        Uri.parse('https://openrouter.ai/api/v1/auth/key'),
-        headers: {'Authorization': 'Bearer $_apiKey'},
-      ).timeout(const Duration(seconds: 3));
-      if (res.statusCode == 200) {
-        final data = jsonDecode(res.body)['data'];
-        final remaining = data?['limit_remaining'];
-        _cachedMaxTokens = _tokensFromBudget(remaining);
-        _cacheTime = now;
-      }
-    } catch (_) {}
-    return _cachedMaxTokens;
-  }
+  /// Output-token budget per scan. Indic scripts use several tokens per word,
+  /// so this leaves room for a full 9-field answer in any supported language.
+  /// If the account can't afford it, OpenRouter replies 402 with the exact
+  /// affordable amount and we retry once with that (see analyzeCropBytes).
+  static const int _maxTokens = 800;
 
   Future<http.Response> _postToAI(String base64Image, String prompt, int maxTokens) {
     return http.post(
@@ -99,9 +81,8 @@ class AIService {
     // Run in isolate — avoids blocking the UI thread on low-end devices
     final base64Image = await compute(_compressAndEncode, bytes);
     final prompt = _buildPrompt(language);
-    int maxTokens = await _getOptimalMaxTokens();
 
-    var response = await _postToAI(base64Image, prompt, maxTokens);
+    var response = await _postToAI(base64Image, prompt, _maxTokens);
 
     // On 402: extract exact affordable amount and retry once inline
     if (response.statusCode == 402) {
@@ -114,13 +95,12 @@ class AIService {
       }
       final m = RegExp(r'can only afford (\d+)').firstMatch(errorMsg);
       if (m != null) {
-        maxTokens = (int.parse(m.group(1)!) - 2).clamp(10, 500);
-        _cachedMaxTokens = maxTokens;
-        _cacheTime = DateTime.now();
-        response = await _postToAI(base64Image, prompt, maxTokens);
+        final affordable = (int.parse(m.group(1)!) - 2).clamp(10, _maxTokens);
+        response = await _postToAI(base64Image, prompt, affordable);
       }
     }
 
+    if (response.statusCode == 429) throw AiRateLimitException();
     if (response.statusCode != 200) {
       throw Exception('HTTP ${response.statusCode}: ${response.body}');
     }
@@ -133,14 +113,6 @@ class AIService {
     }
     final text = body['choices']?[0]?['message']?['content'] as String? ?? '';
     if (text.isEmpty) throw Exception('Empty response from AI');
-
-    // If truncated, bump cache so next call requests more
-    final completionTokens =
-        (body['usage']?['completion_tokens'] as num?)?.toInt() ?? 0;
-    if (completionTokens > 0 && completionTokens >= maxTokens) {
-      _cachedMaxTokens = (maxTokens + 50).clamp(50, 500);
-      _cacheTime = null;
-    }
 
     return CropAnalysisResult.fromAIResponse(text);
   }
@@ -183,11 +155,11 @@ class AIService {
 
   String _buildPrompt(String language) {
     final langName = _languageNames[language] ?? 'English';
-    return '''Analyze this crop/plant image as an Indian agricultural expert. Respond in EXACTLY this format. Keep each field brief (one short phrase or sentence). Separate list items with |. ALL values in $langName:
+    return '''Analyze this crop/plant image as an Indian agricultural expert. Respond in EXACTLY this format. Keep each field brief (one short phrase or sentence). Separate list items with |. Keep the field labels in English. Write all values in $langName, except HEALTHY and SEVERITY which must always be in English:
 
 CROP: [crop name]
 DISEASE: [disease name or "Healthy"]
-HEALTHY: [yes/no]
+HEALTHY: [always English: yes/no]
 SEVERITY: [always English: Low/Medium/High/None]
 CONFIDENCE: [e.g. 85%]
 SYMPTOMS: [key symptom, brief]

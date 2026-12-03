@@ -61,11 +61,22 @@ class WeatherForecast {
   }
 }
 
+/// Thrown by [WeatherService.fetch] when the user has not granted location.
+/// [forever] means the OS will no longer show the prompt — only the app's
+/// system settings page can grant it.
+class LocationDeniedException implements Exception {
+  final bool forever;
+  const LocationDeniedException({required this.forever});
+}
+
 class WeatherService {
   // 30-minute result cache — survives language-change rebuilds
   static WeatherForecast? _cached;
   static DateTime? _cacheTime;
 
+  /// Returns the forecast, or null if it couldn't be fetched (offline, GPS
+  /// off, timeout, bad response). Throws [LocationDeniedException] when
+  /// location permission is missing, so the UI can say so accurately.
   static Future<WeatherForecast?> fetch() async {
     final now = DateTime.now();
     if (_cached != null &&
@@ -74,16 +85,23 @@ class WeatherService {
       return _cached;
     }
 
+    LocationPermission permission;
     try {
-      var permission = await Geolocator.checkPermission();
+      permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
       }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        return null;
-      }
+    } catch (_) {
+      return null;
+    }
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
+      throw LocationDeniedException(
+        forever: permission == LocationPermission.deniedForever,
+      );
+    }
 
+    try {
       final pos = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.low,
       ).timeout(const Duration(seconds: 8));

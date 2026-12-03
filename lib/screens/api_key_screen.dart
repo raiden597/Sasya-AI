@@ -67,7 +67,8 @@ class _ApiKeyScreenState extends State<ApiKeyScreen> {
         final label = data?['label'] as String? ?? 'API key';
         final remaining = data?['limit_remaining'];
         final info = remaining != null
-            ? '$label · ${(remaining as num).toStringAsFixed(0)} credits remaining'
+            // limit_remaining is in OpenRouter credits, which are US dollars.
+            ? '$label · \$${(remaining as num).toStringAsFixed(2)} remaining'
             : label;
         await KeyService.saveKey(key);
         if (mounted) {
